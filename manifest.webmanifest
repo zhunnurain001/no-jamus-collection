@@ -1,0 +1,22 @@
+{
+  "name": "NO JAMUS COLLECTION — Fashion Manager",
+  "short_name": "NO JAMUS",
+  "description": "We Sew Elegance, We Sew Confidence.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#17130F",
+  "theme_color": "#17130F",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "New customer", "url": "./index.html#/customers", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Schedule", "url": "./index.html#/schedule", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ]
+}
