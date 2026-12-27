@@ -7,11 +7,13 @@ import { CONFIG } from './config.js';
 import { esc, fdate, fdatetime, money, by, uuid, titleCase, phoneNorm } from './util.js';
 import { icon, actions, inputs, openForm, confirmDialog, alertDialog, toast, emptyState, badge, canInstall, isStandalone, promptInstall, go, refreshIcons } from './ui.js';
 import { newBookings } from './bookings.js';
+import { newOnline } from './online.js';
 import { customerRow, orderRow, paymentRow, apptCard } from './parts.js';
 
 // ---------------------------------------------------------------- More
 function renderMore() {
   const items = [
+    ['online', 'globe', 'Online requests', newOnline() ? `${newOnline()} waiting for you` : 'Customer approvals and online orders', S.can('view_orders')],
     ['payments', 'wallet', 'Payments', 'Receipts, deposits and balances', S.canFinance()], ['reports', 'bar-chart-3', 'Reports', 'Business performance and exports', S.can('view_reports')],
     ['staff', 'user-cog', 'Staff management', 'Accounts, permissions and activity', S.isOwner()], ['bookings', 'inbox', 'Website bookings', newBookings() ? `${newBookings()} new request${newBookings() > 1 ? 's' : ''}` : 'Requests from your website', S.can('manage_appointments')], ['notifications', 'bell', 'Notifications', `${N.unreadCount()} unread`, true],
     ['settings', 'settings', 'Settings', 'Business details, account, install', true], ['backup', 'database-backup', 'Backup & restore', 'Export and recover your data', S.isOwner()],

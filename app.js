@@ -13,15 +13,17 @@ import * as staff from './staff.js';
 import * as more from './more.js';
 import * as bookings from './bookings.js';
 import * as backup from './backup.js';
+import * as online from './online.js';
 import './measure.js';
 
-const ROUTES = { ...home.routes, ...customers.routes, ...orders.routes, ...schedule.routes, ...payments.routes, ...reports.routes, ...staff.routes, ...more.routes, ...bookings.routes, ...backup.routes };
+const ROUTES = { ...home.routes, ...customers.routes, ...orders.routes, ...schedule.routes, ...payments.routes, ...reports.routes, ...staff.routes, ...more.routes, ...bookings.routes, ...backup.routes, ...online.routes };
 
 const NAV = [
   ['home', 'Home', 'layout-dashboard', () => true, true],
   ['customers', 'Customers', 'users', () => S.canSeeCustomers(), true],
   ['orders', 'Orders', 'scissors', () => S.can('view_orders'), true],
   ['schedule', 'Schedule', 'calendar-days', () => S.can('view_schedule'), true],
+  ['online', 'Online requests', 'globe', () => S.can('view_orders'), false],
   ['payments', 'Payments', 'wallet', () => S.canFinance(), false],
   ['reports', 'Reports', 'bar-chart-3', () => S.can('view_reports'), false],
   ['staff', 'Staff', 'user-cog', () => S.isOwner(), false],
