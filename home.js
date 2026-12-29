@@ -1,6 +1,7 @@
 import * as S from './store.js';
 import * as D from './domain.js';
 import * as N from './notif.js';
+import { CONFIG } from './config.js';
 import { esc, money, todayStr, addDays, fdate, sum, by } from './util.js';
 import { icon, emptyState, canInstall, isStandalone } from './ui.js';
 import { customerRow, orderRow, apptCard } from './parts.js';
@@ -35,6 +36,9 @@ function render() {
   if (S.can('create_orders')) qa.push(['newOrder', 'scissors', 'New order']);
   if (S.can('manage_appointments')) qa.push(['newAppt', 'calendar-plus', 'Appointment']);
   if (S.can('record_payments')) qa.push(['newPayment', 'banknote', 'Payment']);
+  // Shortcut to the website admin page (upload styles, website bookings).
+  const admin = CONFIG.WEBSITE_URL && S.can('upload_media') ? `<a class="btn gold" href="${esc(CONFIG.WEBSITE_URL.replace(/\/?$/, '/'))}admin.html" target="_blank" rel="noopener" style="display:flex;justify-content:center;margin-top:12px;text-decoration:none">${icon('image-plus')}Website admin</a>` : '';
+  h += admin;
   if (qa.length) h += `<div class="section-head"><h3>Quick actions</h3></div><div class="btn-row">${qa.map(([a, ic, l]) => `<button class="btn" data-act="${a}">${icon(ic)}${l}</button>`).join('')}</div>`;
   if (S.can('view_schedule')) h += `<div class="section-head"><h3>Today's schedule</h3><a href="#/schedule">Open calendar</a></div>${todays.length ? todays.map(a => apptCard(a)).join('') : `<div class="card">${emptyState('calendar-check', 'Nothing scheduled today')}</div>`}`;
   if (S.can('view_orders')) {
