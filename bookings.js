@@ -6,6 +6,7 @@ import { openApptForm } from './schedule.js';
 
 const STATUSES = [['new', 'New'], ['contacted', 'Contacted'], ['confirmed', 'Confirmed'], ['completed', 'Completed'], ['cancelled', 'Cancelled']];
 const TONE = { new: 'gold', contacted: 'blue', confirmed: 'green', completed: 'grey', cancelled: 'dark' };
+let pics = {};
 let list = [], filter = 'new', loaded = false, err = '';
 let newCount = 0, lastSeen = null;
 export const newBookings = () => newCount;
@@ -29,7 +30,12 @@ async function load() {
   try {
     const { data, error } = await S.getClient().from('booking_requests').select('*').order('created_at', { ascending: false }).limit(300);
     if (error) throw error;
-    list = data || []; err = ''; newCount = list.filter(b => b.status === 'new').length; lastSeen = newCount;
+    list = data || []; err = '';
+    const paths = list.flatMap(b => b.images || []);
+    if (paths.length) {
+      const { data: links } = await S.getClient().storage.from('nojamus-requests').createSignedUrls(paths, 3600);
+      pics = Object.fromEntries((links || []).map(l => [l.path, l.signedUrl]));
+    } newCount = list.filter(b => b.status === 'new').length; lastSeen = newCount;
   } catch (e) {
     err = S.isNetworkError(e) ? 'You are offline. Connect to the internet to load website bookings.' : (e.message || 'Could not load bookings.');
   }
@@ -44,6 +50,7 @@ function card(b) {
   return `<div class="card" style="margin-bottom:10px"><div class="row spread"><b>${esc(b.full_name)}</b>${badge(STATUSES.find(s => s[0] === b.status)?.[1] || b.status, TONE[b.status] || 'grey')}</div>
     <dl class="kv" style="margin-top:6px">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
     ${b.notes ? `<p class="small">${esc(b.notes)}</p>` : ''}
+    ${b.images?.length ? `<div class="row" style="flex-wrap:wrap;margin-bottom:8px">${b.images.map(p => pics[p] ? `<a href="${esc(pics[p])}" target="_blank" rel="noopener"><img src="${esc(pics[p])}" alt="Customer's picture" style="width:88px;height:88px;object-fit:cover;border-radius:8px"></a>` : '').join('')}</div>` : ''}
     <div class="btn-row"><a class="btn sm" href="${esc(tel)}">${icon('phone')}Call</a>${wa ? `<a class="btn sm" target="_blank" rel="noopener" href="${esc(wa)}">${icon('message-circle')}WhatsApp</a>` : ''}
       ${b.status !== 'cancelled' && b.status !== 'completed' && S.can('manage_appointments') ? `<button class="btn sm primary" data-act="bkAdd" data-id="${esc(b.id)}">${icon('calendar-plus')}Add customer &amp; appointment</button>` : ''}</div>
     <label class="small muted" style="display:block;margin-top:8px">Status

@@ -1,6 +1,6 @@
 // Service worker: makes the app open instantly and work offline.
 // Supabase API calls are NEVER cached here (data lives in IndexedDB, managed by the app).
-const VERSION = 'nj-v1.3.1';
+const VERSION = 'nj-v1.3.2';
 const SHELL = [
   './',
   './index.html',
@@ -33,7 +33,7 @@ const SHELL = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => null)))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => null)))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));

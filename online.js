@@ -69,8 +69,12 @@ function orderCard(r) {
 
 function accountCard(a) {
   const owner = S.isOwner();
+  // Same number already approved on another phone: confirm by calling before approving.
+  const newPhone = a.status === 'pending' && accounts.some(x => x.id !== a.id && x.phone_norm === a.phone_norm && x.status === 'approved');
+  const code = a.id.replace(/-/g, '').slice(0, 4).toUpperCase();
+  const note = a.status === 'pending' ? `<div class="alert" style="margin-top:8px">${newPhone ? '<b>Existing customer on a new phone.</b> Call their number first. ' : ''}Their screen shows code <b>${code}</b>.</div>` : '';
   return `<div class="card" style="margin-bottom:10px"><div class="row spread"><b>${esc(a.full_name)}</b>${badge(a.status, TONE[a.status])}</div>
-    <div class="small muted">${esc(a.phone)} · registered ${esc(fdatetime(a.created_at))}</div>
+    <div class="small muted">${esc(a.phone)} · registered ${esc(fdatetime(a.created_at))}</div>${note}
     <div class="btn-row" style="margin-top:8px">${contact(a.phone)}
     ${owner && a.status !== 'approved' ? `<button class="btn sm primary" data-act="olApprove" data-id="${esc(a.id)}">${icon('user-check')}Approve</button>` : ''}
     ${owner && a.status !== 'rejected' ? `<button class="btn sm danger" data-act="olBlock" data-id="${esc(a.id)}">${a.status === 'approved' ? 'Remove access' : 'Reject'}</button>` : ''}</div></div>`;
