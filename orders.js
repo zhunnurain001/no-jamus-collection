@@ -35,7 +35,7 @@ inputs.ordSearch = el => { q = el.value; document.getElementById('ordlist').inne
 inputs.ordFilter = el => { const k = el.dataset.k, v = el.value; if (k === 'fStatus') fStatus = v; if (k === 'fDue') fDue = v; if (k === 'fStaff') fStaff = v; if (k === 'fPay') fPay = v; document.getElementById('ordlist').innerHTML = listHtml(); };
 
 // ---------------------------------------------------------------- create / edit
-const custLabel = c => `${c.full_name} — ${c.phone}`;
+const custLabel = c => `${c.full_name} — ${c.phone || c.customer_code}`;
 export function openOrderForm({ id, customerId } = {}) {
   const o = id ? S.byId('orders', id) : null;
   const customers = S.rows('customers').sort(by(c => c.full_name.toLowerCase()));
@@ -117,7 +117,7 @@ function renderDetail(ctx) {
     <div class="btn-row" style="margin-top:12px">${S.can('create_orders') ? `<button class="btn sm" data-act="editOrder" data-id="${o.id}">${icon('pencil')}Edit</button>` : ''}
     ${S.can('manage_appointments') ? `<button class="btn sm" data-act="newAppt" data-order="${o.id}" data-cust="${o.customer_id}">${icon('calendar-plus')}Schedule</button>` : ''}
     ${S.can('view_measurements') && c ? `<a class="btn sm" href="#/customers/${c.id}">${icon('ruler')}Measurements</a>` : ''}
-    ${S.can('delete_records') ? `<button class="btn sm ghost" data-act="deleteOrder" data-id="${o.id}">${icon('trash-2')}</button>` : ''}</div></div>`;
+    ${S.can('delete_records') ? `<button class="btn sm ghost" data-act="deleteOrder" data-id="${o.id}">${icon('trash-2')}Delete order</button>` : ''}</div></div>`;
 
   if (S.canFinance()) {
     const price = D.priceOf(o.id), paid = D.paidOf(o.id), bal = D.balanceOf(o.id); const ps = D.paymentsOf(o.id).sort(by(p => p.paid_on + p.created_at));

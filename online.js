@@ -64,7 +64,7 @@ function orderCard(r) {
     <dl class="kv" style="margin-top:6px">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
     ${r.details ? `<p class="small">${esc(r.details)}</p>` : ''}${pics ? `<div class="row" style="flex-wrap:wrap;margin-bottom:8px">${pics}</div>` : ''}
     ${decide && a.status !== 'approved' ? '<p class="small muted">Confirm it is really them, approve, then accept the order.</p>' : ''}
-    <div class="btn-row">${approve}${a.phone ? contact(a.phone) : ''}${decide ? `${a.status === 'approved' ? `<button class="btn sm primary" data-act="olAccept" data-id="${esc(r.id)}">${icon('check')}Accept</button>` : ''}<button class="btn sm danger" data-act="olReject" data-id="${esc(r.id)}">${icon('x')}Reject</button>` : ''}${r.order_id ? `<a class="btn sm" href="#/orders/${esc(r.order_id)}">${icon('scissors')}Open order / change date</a>` : ''}</div></div>`;
+    <div class="btn-row">${approve}${a.phone ? contact(a.phone) : ''}${decide ? `${a.status === 'approved' ? `<button class="btn sm primary" data-act="olAccept" data-id="${esc(r.id)}">${icon('check')}Accept</button>` : ''}<button class="btn sm danger" data-act="olReject" data-id="${esc(r.id)}">${icon('x')}Reject</button>` : ''}${r.order_id ? `<a class="btn sm" href="#/orders/${esc(r.order_id)}">${icon('scissors')}Open order / change date</a>` : ''}${S.can('delete_records') ? `<button class="btn sm ghost" data-act="olDelete" data-id="${esc(r.id)}">${icon('trash-2')}Delete</button>` : ''}</div></div>`;
 }
 
 function accountCard(a) {
@@ -124,6 +124,17 @@ actions.olAccept = el => {
     fields: [{ name: 'delivery', label: 'Delivery date', type: 'date', required: true }],
     onSubmit: v => run('decide_order_request', { p_id: r.id, p_accept: true, p_delivery: v.delivery }, 'Order saved with delivery date'),
   });
+};
+actions.olDelete = async el => {
+  const r = requests.find(x => x.id === el.dataset.id); if (!r) return;
+  const msg = r.order_id ? 'Remove this request from the list? The order itself stays under Orders, where you can delete it.' : 'Delete this request? The customer will no longer see it. This cannot be undone.';
+  if (!await confirmDialog(msg, { title: 'Delete request', confirmText: 'Delete', danger: true })) return;
+  const c = S.getClient();
+  const { data, error } = await c.from('order_requests').delete().eq('id', r.id).select('id');
+  if (error || !data?.length) return toast('Could not delete. Check your connection.', 'error');
+  // Keep the pictures if an order was made from the request.
+  if (!r.order_id && r.images?.length) await c.storage.from(BUCKET).remove(r.images);
+  toast('Deleted', 'ok'); await load();
 };
 actions.olReject = el => openForm({
   title: 'Reject request', submitText: 'Reject', danger: true,

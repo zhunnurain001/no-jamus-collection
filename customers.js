@@ -42,7 +42,7 @@ export function openCustomerForm(id) {
     values: c || { registered_on: todayStr() },
     fields: [
       { name: 'full_name', label: 'Full name', required: true, autocomplete: 'off' },
-      { name: 'phone', label: 'Phone number', type: 'tel', required: true, inputmode: 'tel', half: true, full: false },
+      { name: 'phone', label: 'Phone number (optional)', type: 'tel', inputmode: 'tel', half: true, full: false },
       { name: 'whatsapp', label: 'WhatsApp number', type: 'tel', inputmode: 'tel', half: true, full: false },
       { name: 'address', label: 'Address' },
       { name: 'gender', label: 'Gender (optional)', type: 'select', options: [['female', 'Female'], ['male', 'Male'], ['other', 'Other']], half: true, full: false },
@@ -53,12 +53,12 @@ export function openCustomerForm(id) {
     ],
     onSubmit: async (v, form) => {
       if (v.full_name.length < 2) throw new Error('Please enter the customer\'s full name.');
-      if (phoneNorm(v.phone).length < 7) throw new Error('Please enter a valid phone number.');
-      const dup = S.rows('customers').find(x => x.id !== id && phoneNorm(x.phone) === phoneNorm(v.phone));
+      if (v.phone && phoneNorm(v.phone).length < 7) throw new Error('Please enter the full phone number, or leave it empty.');
+      const dup = v.phone && S.rows('customers').find(x => x.id !== id && phoneNorm(x.phone) === phoneNorm(v.phone));
       if (dup) throw new Error(`A customer with this phone number already exists: ${dup.full_name}.`);
       const file = form.elements.photo.files[0];
       if (file && !v.photo_consent) throw new Error('Tick the box to confirm the customer agreed to their photo being stored.');
-      const patch = { id: id || uuid(), full_name: v.full_name, phone: v.phone, whatsapp: v.whatsapp, address: v.address, gender: v.gender, notes: v.notes, registered_on: v.registered_on || todayStr(), photo_consent: !!(v.photo_consent && (file || c?.photo_path)) };
+      const patch = { id: id || uuid(), full_name: v.full_name, phone: v.phone || null, whatsapp: v.whatsapp, address: v.address, gender: v.gender, notes: v.notes, registered_on: v.registered_on || todayStr(), photo_consent: !!(v.photo_consent && (file || c?.photo_path)) };
       if (!c) patch.customer_code = newCustomerCode();
       if (file) {
         if (file.size > 15 * 1048576) throw new Error('That photo is too large (max 15 MB).');
@@ -95,8 +95,8 @@ function renderProfile(ctx) {
   const owing = S.canFinance() ? sum(orders.filter(o => o.status !== 'cancelled'), o => D.balanceOf(o.id) || 0) : 0;
   let h = `<div class="card"><div class="row"><div id="custphoto" data-path="${esc(c.photo_path || '')}">${avatar(c.full_name)}</div>
     <div class="grow"><h3 style="margin:0">${esc(c.full_name)}</h3><div class="muted small">${esc(c.customer_code)} · since ${fdate(c.registered_on)}${c._dirty ? ' · not synced' : ''}</div></div></div>
-    <div class="btn-row" style="margin-top:12px"><a class="btn sm" href="tel:${esc(c.phone)}">${icon('phone')}Call</a>
-    <a class="btn sm" href="${waLink(c.whatsapp || c.phone)}" target="_blank" rel="noopener">${icon('message-circle')}WhatsApp</a>
+    <div class="btn-row" style="margin-top:12px">${c.phone ? `<a class="btn sm" href="tel:${esc(c.phone)}">${icon('phone')}Call</a>` : ''}
+    ${c.whatsapp || c.phone ? `<a class="btn sm" href="${waLink(c.whatsapp || c.phone)}" target="_blank" rel="noopener">${icon('message-circle')}WhatsApp</a>` : ''}
     ${S.can('edit_customers') ? `<button class="btn sm" data-act="editCustomer" data-id="${c.id}">${icon('pencil')}Edit</button>` : ''}
     ${S.can('delete_records') ? `<button class="btn sm ghost" data-act="deleteCustomer" data-id="${c.id}">${icon('trash-2')}</button>` : ''}</div>
     ${S.canFinance() ? `<div class="row spread" style="margin-top:12px"><div><div class="muted small">Total paid</div><b>${money(paid, S.business().currency)}</b></div><div class="right"><div class="muted small">Outstanding</div><b class="${owing ? 'down' : ''}">${money(owing, S.business().currency)}</b></div></div>` : ''}</div>
@@ -113,7 +113,7 @@ function renderProfile(ctx) {
     const ps = S.rows('payments').filter(p => p.customer_id === c.id).sort(by(p => p.paid_on + p.created_at, -1));
     h += `<div class="card"><div class="list">${ps.length ? ps.map(paymentRow).join('') : emptyState('wallet', 'No payments yet')}</div></div>`;
   } else {
-    h += `<div class="card"><dl class="kv"><dt>Phone</dt><dd>${esc(c.phone)}</dd><dt>WhatsApp</dt><dd>${esc(c.whatsapp || '—')}</dd><dt>Address</dt><dd>${esc(c.address || '—')}</dd><dt>Gender</dt><dd>${esc(c.gender ? c.gender[0].toUpperCase() + c.gender.slice(1) : '—')}</dd><dt>Registered</dt><dd>${fdate(c.registered_on)}</dd><dt>Photo consent</dt><dd>${c.photo_consent ? 'Yes' : 'No photo stored'}</dd><dt>Notes</dt><dd>${esc(c.notes || '—')}</dd></dl></div>`;
+    h += `<div class="card"><dl class="kv"><dt>Phone</dt><dd>${esc(c.phone || '—')}</dd><dt>WhatsApp</dt><dd>${esc(c.whatsapp || '—')}</dd><dt>Address</dt><dd>${esc(c.address || '—')}</dd><dt>Gender</dt><dd>${esc(c.gender ? c.gender[0].toUpperCase() + c.gender.slice(1) : '—')}</dd><dt>Registered</dt><dd>${fdate(c.registered_on)}</dd><dt>Photo consent</dt><dd>${c.photo_consent ? 'Yes' : 'No photo stored'}</dd><dt>Notes</dt><dd>${esc(c.notes || '—')}</dd></dl></div>`;
   }
   return h;
 }

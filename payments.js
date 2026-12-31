@@ -79,13 +79,33 @@ function receiptHtml(p) {
 export function openReceipt(id) {
   const p = S.byId('payments', id); if (!p) return;
   openModal(`<div class="sheet-head"><h3>Receipt</h3><button class="icon-btn" data-close>${icon('x')}</button></div><div class="sheet-body">${receiptHtml(p)}</div>
-    <div class="sheet-foot" style="flex-wrap:wrap"><button class="btn ghost" data-act="printReceipt" data-id="${p.id}">${icon('printer')}Print</button><button class="btn primary" data-act="shareReceipt" data-id="${p.id}">${icon('share-2')}Share PDF</button>${S.can('delete_records') ? `<button class="btn ghost" data-act="voidPayment" data-id="${p.id}">${icon('trash-2')}Void</button>` : ''}</div>`);
+    <div class="sheet-foot" style="flex-wrap:wrap"><button class="btn ghost" data-act="printReceipt" data-id="${p.id}">${icon('printer')}Print</button><button class="btn primary" data-act="shareReceipt" data-id="${p.id}">${icon('share-2')}Share PDF</button>${S.can('delete_records') ? `<button class="btn ghost" data-act="editPayment" data-id="${p.id}">${icon('pencil')}Edit</button><button class="btn ghost" data-act="voidPayment" data-id="${p.id}">${icon('trash-2')}Delete</button>` : ''}</div>`);
 }
 actions.openReceipt = el => openReceipt(el.dataset.id);
 actions.printReceipt = el => { document.getElementById('print-area').innerHTML = receiptHtml(S.byId('payments', el.dataset.id)); setTimeout(() => window.print(), 100); };
 actions.voidPayment = async el => {
-  if (!await confirmDialog('Void this payment? The order balance will go back up. The record stays in the audit log.', { title: 'Void payment', confirmText: 'Void payment', danger: true })) return;
-  await S.remove('payments', el.dataset.id); toast('Payment voided'); [...document.querySelectorAll('.modal-wrap')].pop()?.querySelector('.modal-bg')?.click();
+  if (!await confirmDialog('Delete this payment? The order balance will go back up. A note of it stays in the activity log.', { title: 'Delete payment', confirmText: 'Delete payment', danger: true })) return;
+  await S.remove('payments', el.dataset.id); toast('Payment deleted'); [...document.querySelectorAll('.modal-wrap')].pop()?.querySelector('.modal-bg')?.click();
+};
+actions.editPayment = el => {
+  const p = S.byId('payments', el.dataset.id); if (!p) return;
+  [...document.querySelectorAll('.modal-wrap')].pop()?.querySelector('.modal-bg')?.click();
+  setTimeout(() => openForm({
+    title: `Edit payment ${p.receipt_no}`, submitText: 'Save changes', values: p,
+    fields: [
+      { name: 'amount', label: `Amount (${cur()})`, type: 'number', min: 0.01, step: '0.01', inputmode: 'decimal', required: true, half: true, full: false },
+      { name: 'paid_on', label: 'Payment date', type: 'date', required: true, half: true, full: false },
+      { name: 'method', label: 'Payment method', type: 'select', options: D.PAY_METHODS, required: true, half: true, full: false },
+      { name: 'reference', label: 'Transaction reference', half: true, full: false },
+      { name: 'notes', label: 'Payment notes', type: 'textarea', rows: 2 },
+    ],
+    onSubmit: async v => {
+      if (!(v.amount > 0)) throw new Error('Enter an amount greater than zero.');
+      await S.save('payments', { id: p.id, amount: v.amount, paid_on: v.paid_on, method: v.method, reference: v.reference, notes: v.notes });
+      toast('Payment updated', 'ok');
+      setTimeout(() => openReceipt(p.id), 150);
+    },
+  }), 80);
 };
 async function loadJsPdf() {
   if (window.jspdf) return window.jspdf.jsPDF;

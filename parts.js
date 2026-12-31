@@ -9,7 +9,7 @@ export const statusBadge = s => badge(D.STATUS_LABEL[s] || s, D.STATUS_TONE[s] |
 export function customerRow(c) {
   const orders = S.rows('orders').filter(o => o.customer_id === c.id);
   const open = orders.filter(o => !D.CLOSED.includes(o.status)).length;
-  return `<a class="item" href="#/customers/${c.id}">${avatar(c.full_name)}<div class="grow"><div class="t">${esc(c.full_name)}${c._dirty ? ' <span class="muted small">· not synced</span>' : ''}</div><div class="s">${esc(c.phone)}${open ? ` · ${open} active order${open > 1 ? 's' : ''}` : ''}</div></div>${S.canFinance() ? balanceTag(orders) : ''}</a>`;
+  return `<a class="item" href="#/customers/${c.id}">${avatar(c.full_name)}<div class="grow"><div class="t">${esc(c.full_name)}${c._dirty ? ' <span class="muted small">· not synced</span>' : ''}</div><div class="s">${esc(c.phone || 'No phone number')}${open ? ` · ${open} active order${open > 1 ? 's' : ''}` : ''}</div></div>${S.canFinance() ? balanceTag(orders) : ''}</a>`;
 }
 export function balanceTag(orders) {
   let bal = 0, known = false;

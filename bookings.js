@@ -53,6 +53,7 @@ function card(b) {
     ${b.images?.length ? `<div class="row" style="flex-wrap:wrap;margin-bottom:8px">${b.images.map(p => pics[p] ? `<a href="${esc(pics[p])}" target="_blank" rel="noopener"><img src="${esc(pics[p])}" alt="Customer's picture" style="width:88px;height:88px;object-fit:cover;border-radius:8px"></a>` : '').join('')}</div>` : ''}
     <div class="btn-row"><a class="btn sm" href="${esc(tel)}">${icon('phone')}Call</a>${wa ? `<a class="btn sm" target="_blank" rel="noopener" href="${esc(wa)}">${icon('message-circle')}WhatsApp</a>` : ''}
       ${b.status !== 'cancelled' && b.status !== 'completed' && S.can('manage_appointments') ? `<button class="btn sm primary" data-act="bkAdd" data-id="${esc(b.id)}">${icon('calendar-plus')}Add customer &amp; appointment</button>` : ''}</div>
+    ${S.can('delete_records') ? `<div class="btn-row" style="margin-top:8px"><button class="btn sm danger" data-act="bkDelete" data-id="${esc(b.id)}">${icon('trash-2')}Delete booking</button></div>` : ''}
     <label class="small muted" style="display:block;margin-top:8px">Status
       <select data-change="bkStatus" data-id="${esc(b.id)}">${STATUSES.map(([k, l]) => `<option value="${k}" ${b.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>`;
 }
@@ -74,6 +75,14 @@ inputs.bkStatus = async el => {
   if (error) { toast('Could not update the status. Check your connection.', 'error'); return load(); }
   const b = list.find(x => x.id === el.dataset.id); if (b) b.status = el.value; newCount = list.filter(x => x.status === 'new').length; lastSeen = newCount;
   toast('Status updated', 'ok'); actions.rerender();
+};
+actions.bkDelete = async el => {
+  const b = list.find(x => x.id === el.dataset.id); if (!b) return;
+  if (!await confirmDialog(`Delete the booking from ${b.full_name}? This cannot be undone.`, { title: 'Delete booking', confirmText: 'Delete', danger: true })) return;
+  const { data, error } = await S.getClient().from('booking_requests').delete().eq('id', b.id).select('id');
+  if (error || !data?.length) return toast('Could not delete the booking. Check your connection.', 'error');
+  if (b.images?.length) await S.getClient().storage.from('nojamus-requests').remove(b.images);
+  toast('Booking deleted', 'ok'); await load();
 };
 actions.bkAdd = async el => {
   const b = list.find(x => x.id === el.dataset.id); if (!b) return;
