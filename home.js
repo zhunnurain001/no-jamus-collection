@@ -22,6 +22,11 @@ function render() {
   if (!isStandalone() && canInstall()) h += `<div class="install-banner">${icon('smartphone')}<div class="grow small">Install this app on your phone for faster access and offline use.</div><button class="btn sm primary" data-act="install">Install</button></div>`;
   const conf = S.state.conflicts;
   if (conf) h += `<a href="#/sync" class="alert red" style="display:block;margin-bottom:12px"><b>${conf} change${conf > 1 ? 's' : ''} need${conf > 1 ? '' : 's'} attention.</b> Tap to review sync conflicts.</a>`;
+  // Deliveries due this week (and overdue ones) come first.
+  if (dueSoon.length && S.can('view_orders')) {
+    const late = open.filter(D.orderIsOverdue);
+    h += `<div class="section-head"><h3>Delivery alerts</h3><a href="#/orders">All orders</a></div><div class="card"><div class="list">${dueSoon.length ? dueSoon.slice(0, 6).map(o => orderRow(o)).join('') : emptyState('package-check', 'No deliveries due this week')}</div>${late.length ? `<p class="small down" style="margin:8px 0 0"><b>${late.length} order${late.length > 1 ? 's are' : ' is'} overdue.</b></p>` : ''}</div>`;
+  }
   h += `<div class="stats">`;
   if (customers.length || S.canSeeCustomers()) h += stat(customers.length, 'Customers', 'users');
   if (S.can('view_orders')) h += stat(orders.length, 'Total orders', 'scissors') + stat(open.length, 'Active orders', 'activity') + stat(orders.filter(o => o.status === 'delivered').length, 'Completed', 'check-circle-2') + stat(orders.filter(o => o.status === 'pending').length, 'Pending', 'clock');
@@ -42,8 +47,6 @@ function render() {
   if (qa.length) h += `<div class="section-head"><h3>Quick actions</h3></div><div class="btn-row">${qa.map(([a, ic, l]) => `<button class="btn" data-act="${a}">${icon(ic)}${l}</button>`).join('')}</div>`;
   if (S.can('view_schedule')) h += `<div class="section-head"><h3>Today's schedule</h3><a href="#/schedule">Open calendar</a></div>${todays.length ? todays.map(a => apptCard(a)).join('') : `<div class="card">${emptyState('calendar-check', 'Nothing scheduled today')}</div>`}`;
   if (S.can('view_orders')) {
-    const late = open.filter(D.orderIsOverdue);
-    h += `<div class="section-head"><h3>Delivery alerts</h3><a href="#/orders">All orders</a></div><div class="card"><div class="list">${dueSoon.length ? dueSoon.slice(0, 6).map(o => orderRow(o)).join('') : emptyState('package-check', 'No deliveries due this week')}</div>${late.length ? `<p class="small down" style="margin:8px 0 0"><b>${late.length} order${late.length > 1 ? 's are' : ' is'} overdue.</b></p>` : ''}</div>`;
     h += `<div class="section-head"><h3>Recent orders</h3></div><div class="card"><div class="list">${orders.length ? [...orders].sort(by(o => o.created_at, -1)).slice(0, 5).map(o => orderRow(o)).join('') : emptyState('scissors', 'No orders yet', 'Create your first order to see it here.')}</div></div>`;
   }
   if (customers.length) h += `<div class="section-head"><h3>Recent customers</h3><a href="#/customers">All</a></div><div class="card"><div class="list">${[...customers].sort(by(c => c.created_at, -1)).slice(0, 5).map(customerRow).join('')}</div></div>`;

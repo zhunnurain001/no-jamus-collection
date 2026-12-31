@@ -15,9 +15,11 @@ import * as bookings from './bookings.js';
 import * as backup from './backup.js';
 import * as online from './online.js';
 import * as webteam from './webteam.js';
+import * as trainees from './trainees.js';
+import * as webshop from './webshop.js';
 import './measure.js';
 
-const ROUTES = { ...home.routes, ...customers.routes, ...orders.routes, ...schedule.routes, ...payments.routes, ...reports.routes, ...staff.routes, ...more.routes, ...bookings.routes, ...backup.routes, ...online.routes, ...webteam.routes };
+const ROUTES = { ...home.routes, ...customers.routes, ...orders.routes, ...schedule.routes, ...payments.routes, ...reports.routes, ...staff.routes, ...more.routes, ...bookings.routes, ...backup.routes, ...online.routes, ...webteam.routes, ...trainees.routes, ...webshop.routes };
 
 const NAV = [
   ['home', 'Home', 'layout-dashboard', () => true, true],

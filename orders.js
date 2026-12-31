@@ -1,6 +1,6 @@
 import * as S from './store.js';
 import * as D from './domain.js';
-import { esc, money, fdate, fdatetime, todayStr, addDays, newOrderNumber, newReceiptNo, uuid, by, compressImage, fmtBytes, sum } from './util.js';
+import { waLink, esc, money, fdate, fdatetime, todayStr, addDays, newOrderNumber, newReceiptNo, uuid, by, compressImage, fmtBytes, sum } from './util.js';
 import { icon, actions, inputs, openForm, openModal, confirmDialog, toast, badge, emptyState, go, refreshIcons } from './ui.js';
 import { orderRow, statusBadge, paymentRow } from './parts.js';
 
@@ -103,6 +103,15 @@ actions.changeStatus = async el => {
 };
 
 // ---------------------------------------------------------------- detail
+// WhatsApp message with the order and balance already typed; the sender just presses send.
+const READY = { ready_for_fitting: 'is ready for your fitting', ready_for_collection: 'is ready for collection' };
+function readyLink(o, c) {
+  const link = READY[o.status] && waLink(c?.whatsapp || c?.phone);
+  if (!link) return '';
+  const b = S.business(); const bal = S.canFinance() ? D.balanceOf(o.id) : null;
+  const text = `Hello ${c.full_name}, your ${o.style_name} (order ${o.order_number}) ${READY[o.status]}.${bal > 0 ? ` Your balance is ${money(bal, b.currency)}.` : ''} Thank you, ${b.name}.`;
+  return `<a class="btn sm gold" target="_blank" rel="noopener" href="${esc(`${link}?text=${encodeURIComponent(text)}`)}">${icon('send')}Tell customer it’s ready</a>`;
+}
 const canStatus = () => S.can('update_order_status') || S.can('create_orders');
 function renderDetail(ctx) {
   const o = S.byId('orders', ctx.id);
@@ -117,6 +126,7 @@ function renderDetail(ctx) {
     <div class="btn-row" style="margin-top:12px">${S.can('create_orders') ? `<button class="btn sm" data-act="editOrder" data-id="${o.id}">${icon('pencil')}Edit</button>` : ''}
     ${S.can('manage_appointments') ? `<button class="btn sm" data-act="newAppt" data-order="${o.id}" data-cust="${o.customer_id}">${icon('calendar-plus')}Schedule</button>` : ''}
     ${S.can('view_measurements') && c ? `<a class="btn sm" href="#/customers/${c.id}">${icon('ruler')}Measurements</a>` : ''}
+    ${readyLink(o, c)}
     ${S.can('delete_records') ? `<button class="btn sm ghost" data-act="deleteOrder" data-id="${o.id}">${icon('trash-2')}Delete order</button>` : ''}</div></div>`;
 
   if (S.canFinance()) {

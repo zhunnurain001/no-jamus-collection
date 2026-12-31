@@ -2,6 +2,7 @@
 import * as S from './store.js';
 import { CONFIG } from './config.js';
 import { esc, money, fdatetime, waLink, uuid, compressImage } from './util.js';
+import { makeTrainee, trainees } from './trainees.js';
 import { icon, actions, inputs, toast, badge, emptyState, confirmDialog, openForm, avatar } from './ui.js';
 
 const BUCKET = 'nojamus-posts';
@@ -10,7 +11,7 @@ const STATUSES = [['new', 'New'], ['contacted', 'Contacted'], ['accepted', 'Acce
 const TONE = { new: 'gold', contacted: 'blue', accepted: 'green', declined: 'dark' };
 
 // One small online list: loads from a table, remembers it, and reports errors.
-function listStore(table, order) {
+export function listStore(table, order) {
   const st = { rows: [], loaded: false, err: '' };
   st.load = async () => {
     try {
@@ -89,7 +90,7 @@ function appCard(a) {
   return `<div class="card" style="margin-bottom:10px"><div class="row spread"><b>${esc(a.full_name)}</b>${badge(STATUSES.find(s => s[0] === a.status)?.[1] || a.status, TONE[a.status] || 'grey')}</div>
     <dl class="kv" style="margin-top:6px">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
     ${a.reason ? `<p class="small">${esc(a.reason)}</p>` : ''}
-    <div class="btn-row"><a class="btn sm" href="tel:${esc(String(a.phone).replace(/[^\d+]/g, ''))}">${icon('phone')}Call</a>${wa ? `<a class="btn sm" target="_blank" rel="noopener" href="${esc(wa)}">${icon('message-circle')}WhatsApp</a>` : ''}<button class="btn sm" data-act="wtAppPay" data-id="${a.id}">${icon('banknote')}Fee &amp; payment</button><button class="btn sm danger" data-act="wtAppDel" data-id="${a.id}">${icon('trash-2')}Delete</button></div>
+    <div class="btn-row"><a class="btn sm" href="tel:${esc(String(a.phone).replace(/[^\d+]/g, ''))}">${icon('phone')}Call</a>${wa ? `<a class="btn sm" target="_blank" rel="noopener" href="${esc(wa)}">${icon('message-circle')}WhatsApp</a>` : ''}${trainees.rows.some(t => t.application_id === a.id) ? `<a class="btn sm" href="#/trainees">${icon('check')}In trainee register</a>` : `<button class="btn sm" data-act="wtAppPay" data-id="${a.id}">${icon('banknote')}Fee &amp; payment</button><button class="btn sm primary" data-act="wtMake" data-id="${a.id}">${icon('user-plus')}Make trainee</button>`}<button class="btn sm danger" data-act="wtAppDel" data-id="${a.id}">${icon('trash-2')}Delete</button></div>
     <label class="small muted" style="display:block;margin-top:8px">Status<select data-change="wtAppStatus" data-id="${a.id}">${STATUSES.map(([k, l]) => `<option value="${k}" ${a.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>`;
 }
 const priceCard = () => S.isOwner() && plans.rows.length ? `<div class="card" style="margin-bottom:12px"><div class="row spread"><div><b>Training prices</b><div class="small muted">${plans.rows.map(p => `${p.months} months: ${money(p.fee)}`).join(' · ')}</div></div><button class="btn sm" data-act="wtPrices">${icon('pencil')}Edit</button></div></div>` : '';
@@ -122,6 +123,11 @@ actions.wtAppPay = el => {
     },
   });
 };
+actions.wtMake = async el => {
+  const a = apps.rows.find(x => x.id === el.dataset.id); if (!a) return;
+  if (!await confirmDialog(`Add ${a.full_name} to the trainee register, starting today?`, { confirmText: 'Make trainee' })) return;
+  try { await makeTrainee(a); apps.load(); } catch (e) { toast(e.message, 'error'); }
+};
 actions.wtAppDel = async el => {
   const a = apps.rows.find(x => x.id === el.dataset.id); if (!a) return;
   if (!await confirmDialog(`Delete the application from ${a.full_name}? This cannot be undone.`, { confirmText: 'Delete', danger: true })) return;
@@ -132,5 +138,5 @@ actions.wtAppDel = async el => {
 
 export const routes = {
   webteam: { title: 'Website staff', nav: 'more', allow: () => S.isOwner(), render: renderTeam, mount: () => { if (!team.loaded) team.load(); }, back: '#/more' },
-  applications: { title: 'Training applications', nav: 'more', allow: () => S.can('manage_appointments'), render: renderApps, mount: () => { if (!apps.loaded) apps.load(); if (!plans.loaded) plans.load(); }, back: '#/more' },
+  applications: { title: 'Training applications', nav: 'more', allow: () => S.can('manage_appointments'), render: renderApps, mount: () => { if (!apps.loaded) apps.load(); if (!plans.loaded) plans.load(); if (!trainees.loaded) trainees.load(); }, back: '#/more' },
 };

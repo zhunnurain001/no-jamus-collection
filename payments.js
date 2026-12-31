@@ -107,7 +107,7 @@ actions.editPayment = el => {
     },
   }), 80);
 };
-async function loadJsPdf() {
+export async function loadJsPdf() {
   if (window.jspdf) return window.jspdf.jsPDF;
   await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'; s.onload = res; s.onerror = () => rej(new Error('PDF tool needs an internet connection the first time. Use Print → Save as PDF instead.')); document.head.appendChild(s); });
   return window.jspdf.jsPDF;

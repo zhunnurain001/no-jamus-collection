@@ -1,6 +1,6 @@
 // Service worker: makes the app open instantly and work offline.
 // Supabase API calls are NEVER cached here (data lives in IndexedDB, managed by the app).
-const VERSION = 'nj-v1.4.1';
+const VERSION = 'nj-v1.5.0';
 const SHELL = [
   './',
   './index.html',
@@ -21,7 +21,7 @@ const SHELL = [
   './payments.js',
   './reports.js',
   './schedule.js',
-  './staff.js', './webteam.js',
+  './staff.js', './webteam.js', './trainees.js', './webshop.js',
   './store.js',
   './ui.js',
   './util.js',
