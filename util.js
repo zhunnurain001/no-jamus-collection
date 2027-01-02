@@ -31,7 +31,7 @@ export const newOrderNumber = () => { const d = new Date(); return `NJ-${String(
 export const newReceiptNo = () => { const d = new Date(); return `R-${String(d.getFullYear()).slice(2)}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${randCode(4)}`; };
 export const debounce = (fn, ms = 200) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 export const sum = (arr, f = x => x) => arr.reduce((a, x) => a + (Number(f(x)) || 0), 0);
-export const groupBy = (arr, f) => arr.reduce((m, x) => { (m[f(x)] ||= []).push(x); return m; }, {});
+export const groupBy = (arr, f) => arr.reduce((m, x) => { (m[f(x)] || (m[f(x)] = [])).push(x); return m; }, {});
 export const by = (f, dir = 1) => (a, b) => { const x = f(a), y = f(b); return (x > y ? 1 : x < y ? -1 : 0) * dir; };
 export const initials = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 

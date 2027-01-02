@@ -17,7 +17,7 @@ function render() {
 }
 
 function permFields(sel = {}) {
-  const groups = {}; D.PERMISSIONS.forEach(p => (groups[p[2]] ||= []).push(p));
+  const groups = {}; D.PERMISSIONS.forEach(p => (groups[p[2]] || (groups[p[2]] = [])).push(p));
   return `<div class="field full"><label>Quick presets</label><div class="chips" style="padding:0">${Object.keys(D.PRESETS).map(k => `<button type="button" class="chip" data-preset="${esc(k)}">${esc(k)}</button>`).join('')}<button type="button" class="chip" data-preset="__none">Clear</button></div></div>` +
     Object.entries(groups).map(([g, list]) => `<div class="field full"><label>${esc(g)}</label>${list.map(([k, l]) => `<label class="chk" style="margin:6px 0"><input type="checkbox" data-perm="${k}" ${sel[k] ? 'checked' : ''}><span>${esc(l)}</span></label>`).join('')}</div>`).join('');
 }

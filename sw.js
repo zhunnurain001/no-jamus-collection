@@ -1,12 +1,12 @@
 // Service worker: makes the app open instantly and work offline.
 // Supabase API calls are NEVER cached here (data lives in IndexedDB, managed by the app).
-const VERSION = 'nj-v1.6.0';
+const VERSION = 'nj-v1.7.0';
 const SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './app.css',
-  './app.js', './paydata.js', './payroll.js', './mypay.js', './photo.js',
+  './app.js', './paydata.js', './payroll.js', './mypay.js', './tasks.js', './photo.js',
   './backup.js',
   './config.js',
   './customers.js',
@@ -28,8 +28,8 @@ const SHELL = [
   './icon-192.png',
   './icon-512.png',
   './apple-touch-icon.png',
-  'https://cdn.jsdelivr.net/npm/lucide@1.94.0/dist/umd/lucide.min.js',
-  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js',
+  './vendor/lucide.min.js',
+  './vendor/supabase.js',
 ];
 
 self.addEventListener('install', e => {
@@ -45,7 +45,7 @@ self.addEventListener('fetch', e => {
   if (url.hostname.endsWith('.supabase.co') || url.hostname.endsWith('.supabase.in')) return; // never cache API / storage
   if (url.pathname.endsWith('/config.js')) { e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(VERSION).then(x => x.put(req, c)); return r; }).catch(() => caches.match(req))); return; }
   if (req.mode === 'navigate') { // app shell, network first so updates arrive, cache as fallback
-    e.respondWith(fetch(req).then(r => { const copy = r.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); return r; }).catch(() => caches.match('./index.html')));
+    e.respondWith(fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); } return r; }).catch(() => caches.match('./index.html')));
     return;
   }
   // Same-origin files: stale-while-revalidate. CDN libraries: cache first.

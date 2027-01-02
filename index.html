@@ -17,8 +17,27 @@
 <body>
 <div id="app"><div class="splash"><div>Loading…</div></div></div>
 <noscript>This app needs JavaScript.</noscript>
-<script src="https://cdn.jsdelivr.net/npm/lucide@1.94.0/dist/umd/lucide.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
+<script>
+// Plain old JavaScript on purpose: it must run even on phones where the app itself cannot.
+setTimeout(function () {
+  var box = document.querySelector('#app > .splash');
+  if (!box || box.getAttribute('data-started')) return;
+  box.innerHTML = '<div style="text-align:center;padding:24px"><p>The app is taking too long to open.</p>'
+    + '<p>Check your internet, then tap Repair. If it still fails, update your browser (Chrome or Safari).</p>'
+    + '<button id="repair" style="padding:12px 22px;font-size:1rem">Repair and reload</button></div>';
+  document.getElementById('repair').onclick = function () {
+    // Removes only the saved app files. Customer data and unsynced changes stay on the phone.
+    var done = function () { location.reload(); };
+    if (!window.caches || !navigator.serviceWorker) return done();
+    navigator.serviceWorker.getRegistration().then(function (r) { return r && r.unregister(); })
+      .then(function () { return caches.keys(); })
+      .then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf('nj-') === 0; }).map(function (n) { return caches.delete(n); })); })
+      .then(done, done);
+  };
+}, 12000);
+</script>
+<script src="vendor/lucide.min.js"></script>
+<script src="vendor/supabase.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

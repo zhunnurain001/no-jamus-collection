@@ -5,7 +5,7 @@ import { actions, icon, toast, badge } from './ui.js';
 import { loadJsPdf } from './payments.js';
 
 export const db = () => S.getClient();
-export const DATA = { config: { weekly_day: 6, monthly_day: 28, daily_offset: 0 }, people: [], profiles: [], cats: [], rates: [], subs: [], earns: [], pays: [], allocs: [], history: [] };
+export const DATA = { config: { weekly_day: 6, monthly_day: 28, daily_offset: 0 }, people: [], profiles: [], cats: [], rates: [], subs: [], earns: [], pays: [], allocs: [], history: [], tasks: [], tasksMissing: false };
 const st = { loaded: false, err: '', at: 0, busy: null, who: '' };
 
 async function all(table, order, asc = false) {
@@ -28,7 +28,11 @@ export function load() {
       const [config, people, profiles, cats, rates, subs, earns, pays, allocs, history] = await Promise.all([
         all('pay_config', 'id'), all('profiles', 'created_at', true), all('pay_profiles', 'staff_code', true), all('pay_categories', 'created_at', true), all('pay_rates', 'staff_id'),
         all('pay_submissions', 'created_at'), all('pay_earnings', 'created_at'), all('pay_payments', 'created_at'), all('pay_allocations', 'id'), all('pay_history', 'id')]);
+      // Loaded on its own so payroll still works before supabase/tasks.sql has been run.
+      const tk = await db().from('pay_tasks').select('*').order('created_at', { ascending: false });
+      if (tk.error && !/pay_tasks/.test(tk.error.message || '')) throw tk.error;
       if (who !== S.state.me?.id) return;
+      DATA.tasks = tk.data || []; DATA.tasksMissing = !!tk.error;
       Object.assign(DATA, { config: config[0] || DATA.config, people, profiles, cats, rates, subs, earns, pays, allocs, history });
       st.loaded = true; st.err = '';
     } catch (e) {
@@ -36,16 +40,16 @@ export function load() {
       st.err = S.isNetworkError(e) ? 'You are offline. Payroll needs an internet connection.' : 'Could not load payroll. ' + (e.message || '');
     }
     st.at = Date.now(); st.who = who; st.busy = null;
-    if (/^#\/(payroll|mypay)/.test(location.hash)) redraw();
+    if (/^#\/(payroll|mypay|tasks)/.test(location.hash)) redraw();
   })();
   return st.busy;
 }
 // Refresh when a payroll screen is opened, and every 30 seconds while it stays open.
 export function keepFresh() {
-  if (st.who !== S.state.me?.id) { st.loaded = false; Object.assign(DATA, { people: [], profiles: [], subs: [], earns: [], pays: [], allocs: [], history: [], rates: [] }); }
+  if (st.who !== S.state.me?.id) { st.loaded = false; Object.assign(DATA, { people: [], profiles: [], subs: [], earns: [], pays: [], allocs: [], history: [], rates: [], tasks: [] }); }
   if (Date.now() - st.at > 15000 || st.who !== S.state.me?.id) load();
 }
-setInterval(() => { if (/^#\/(payroll|mypay)/.test(location.hash) && !document.hidden && navigator.onLine && !document.querySelector('.modal-wrap') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) load(); }, 30000);
+setInterval(() => { if (/^#\/(payroll|mypay|tasks)/.test(location.hash) && !document.hidden && navigator.onLine && !document.querySelector('.modal-wrap') && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) load(); }, 30000);
 export const view = body => !st.loaded
   ? (st.err ? `<div class="alert red">${esc(st.err)}</div><button class="btn sm" data-act="payReload">${icon('refresh-cw')}Try again</button>` : '<div class="card muted">Loading payroll…</div>')
   : `${st.err ? `<div class="alert red" style="margin-bottom:10px">${esc(st.err)}</div>` : ''}${body()}<p style="text-align:center"><button class="btn sm ghost" data-act="payReload">${icon('refresh-cw')}Refresh</button></p>`;

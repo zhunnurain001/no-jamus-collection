@@ -14,6 +14,7 @@ import { customerRow, orderRow, paymentRow, apptCard } from './parts.js';
 // ---------------------------------------------------------------- More
 function renderMore() {
   const items = [
+    ['tasks', 'list-checks', S.isOwner() ? 'Assign work' : 'My tasks', S.isOwner() ? 'Give staff a job and its pay' : 'Jobs given to you', true],
     ['payroll', 'hand-coins', 'Staff payroll & earnings', 'Approve work, pay staff, reports', S.isOwner()], ['mypay', 'hand-coins', 'My work & earnings', 'Submit work and see your pay', !S.isOwner()],
     ['online', 'globe', 'Online requests', newOnline() ? `${newOnline()} waiting for you` : 'Customer approvals and online orders', S.can('view_orders')],
     ['payments', 'wallet', 'Payments', 'Receipts, deposits and balances', S.canFinance()], ['reports', 'bar-chart-3', 'Reports', 'Business performance and exports', S.can('view_reports')],

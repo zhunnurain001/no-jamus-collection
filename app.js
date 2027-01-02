@@ -20,9 +20,10 @@ import * as trainees from './trainees.js';
 import * as webshop from './webshop.js';
 import * as payroll from './payroll.js';
 import * as mypay from './mypay.js';
+import * as tasks from './tasks.js';
 import './measure.js';
 
-const ROUTES = { ...home.routes, ...customers.routes, ...orders.routes, ...schedule.routes, ...payments.routes, ...reports.routes, ...staff.routes, ...more.routes, ...bookings.routes, ...backup.routes, ...online.routes, ...webteam.routes, ...trainees.routes, ...webshop.routes, ...payroll.routes, ...mypay.routes };
+const ROUTES = { ...home.routes, ...customers.routes, ...orders.routes, ...schedule.routes, ...payments.routes, ...reports.routes, ...staff.routes, ...more.routes, ...bookings.routes, ...backup.routes, ...online.routes, ...webteam.routes, ...trainees.routes, ...webshop.routes, ...payroll.routes, ...mypay.routes, ...tasks.routes };
 
 const NAV = [
   ['home', 'Home', 'layout-dashboard', () => true, true],
@@ -33,6 +34,7 @@ const NAV = [
   ['payments', 'Payments', 'wallet', () => S.canFinance(), false],
   ['payroll', 'Staff payroll', 'hand-coins', () => S.isOwner(), false],
   ['mypay', 'My work & earnings', 'hand-coins', () => !S.isOwner(), false],
+  ['tasks', 'Tasks', 'list-checks', () => true, false],
   ['reports', 'Reports', 'bar-chart-3', () => S.can('view_reports'), false],
   ['staff', 'Staff', 'user-cog', () => S.isOwner(), false],
   ['notifications', 'Notifications', 'bell', () => true, false],
@@ -137,7 +139,7 @@ function showShell() {
 function authFrame(inner) {
   return `<div class="auth"><span class="logo">NJ</span><h1>NO JAMUS COLLECTION</h1><div class="tag">We Sew Elegance, We Sew Confidence.</div>${inner}</div>`;
 }
-function showSplash() { app().innerHTML = `<div class="splash"><div style="text-align:center"><div class="logo" style="margin:0 auto 12px;width:70px;height:70px;font-size:1.6rem">NJ</div>Loading…</div></div>`; }
+function showSplash() { app().innerHTML = `<div class="splash" data-started="1"><div style="text-align:center"><div class="logo" style="margin:0 auto 12px;width:70px;height:70px;font-size:1.6rem">NJ</div>Loading…</div></div>`; }
 
 function showConfigHelp() {
   app().innerHTML = authFrame(`<div class="card stack"><h3>One last setup step</h3>

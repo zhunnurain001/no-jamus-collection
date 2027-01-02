@@ -58,8 +58,8 @@ const summaryCard = r => `<div class="card">${r.summary.map(([l, v]) => P.moneyR
 function periods(r, group) {
   const key = d => group === 'day' ? d : group === 'month' ? d.slice(0, 7) : monday(d);
   const map = {};
-  r.rows.forEach(x => { (map[key(x.date)] ||= { approved: 0, paid: 0 }).approved += x.amount; });
-  if (!r.narrowed) r.pays.forEach(p => { (map[key(p.paid_on)] ||= { approved: 0, paid: 0 }).paid += Number(p.amount); });
+  r.rows.forEach(x => { (map[key(x.date)] || (map[key(x.date)] = { approved: 0, paid: 0 })).approved += x.amount; });
+  if (!r.narrowed) r.pays.forEach(p => { (map[key(p.paid_on)] || (map[key(p.paid_on)] = { approved: 0, paid: 0 })).paid += Number(p.amount); });
   const label = k => group === 'month' ? new Date(k + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'short', year: '2-digit' }) : fdate(k).replace(/ \d{4}$/, '');
   return Object.keys(map).sort().map(k => ({ label: label(k), ...map[k] }));
 }
@@ -114,7 +114,7 @@ function assess(id) {
       <div class="btn-row" style="margin-top:8px"><button class="btn grow" data-act="payReview" data-k="correction" data-id="${id}">Request correction</button><button class="btn danger grow" data-act="payReview" data-k="reject" data-id="${id}">Reject</button></div></div>` : ''}
     ${head('Approval history')}<div class="card">${P.historyList(D.history.filter(h => h.submission_id === s.id))}</div>`;
 }
-inputs.payTyped = el => { (typed[el.dataset.id] ||= {})[el.dataset.k] = el.value; };
+inputs.payTyped = el => { (typed[el.dataset.id] || (typed[el.dataset.id] = {}))[el.dataset.k] = el.value; };
 let reviewing = false;
 actions.payReview = async el => {
   if (reviewing) return;
