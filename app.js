@@ -2,6 +2,7 @@
 import * as S from './store.js';
 import { esc, debounce } from './util.js';
 import { icon, refreshIcons, toast, actions, inputs, $, closeAllModals, go, promptInstall } from './ui.js';
+import { photoOf } from './photo.js';
 import * as N from './notif.js';
 import * as home from './home.js';
 import * as customers from './customers.js';
@@ -17,9 +18,11 @@ import * as online from './online.js';
 import * as webteam from './webteam.js';
 import * as trainees from './trainees.js';
 import * as webshop from './webshop.js';
+import * as payroll from './payroll.js';
+import * as mypay from './mypay.js';
 import './measure.js';
 
-const ROUTES = { ...home.routes, ...customers.routes, ...orders.routes, ...schedule.routes, ...payments.routes, ...reports.routes, ...staff.routes, ...more.routes, ...bookings.routes, ...backup.routes, ...online.routes, ...webteam.routes, ...trainees.routes, ...webshop.routes };
+const ROUTES = { ...home.routes, ...customers.routes, ...orders.routes, ...schedule.routes, ...payments.routes, ...reports.routes, ...staff.routes, ...more.routes, ...bookings.routes, ...backup.routes, ...online.routes, ...webteam.routes, ...trainees.routes, ...webshop.routes, ...payroll.routes, ...mypay.routes };
 
 const NAV = [
   ['home', 'Home', 'layout-dashboard', () => true, true],
@@ -28,6 +31,8 @@ const NAV = [
   ['schedule', 'Schedule', 'calendar-days', () => S.can('view_schedule'), true],
   ['online', 'Online requests', 'globe', () => S.can('view_orders'), false],
   ['payments', 'Payments', 'wallet', () => S.canFinance(), false],
+  ['payroll', 'Staff payroll', 'hand-coins', () => S.isOwner(), false],
+  ['mypay', 'My work & earnings', 'hand-coins', () => !S.isOwner(), false],
   ['reports', 'Reports', 'bar-chart-3', () => S.can('view_reports'), false],
   ['staff', 'Staff', 'user-cog', () => S.isOwner(), false],
   ['notifications', 'Notifications', 'bell', () => true, false],
@@ -90,7 +95,7 @@ function shellHtml() {
   }).join('');
   return `
   <aside class="sidebar"><div class="sb-brand"><span class="logo">NJ</span><div><b>${esc(biz.name)}</b><small>${esc(biz.tagline)}</small></div></div>${side}
-    <div class="sb-foot">${esc(S.state.me.full_name || S.state.me.email)}<br>${S.isOwner() ? 'Owner' : 'Staff'} · v${esc(window.__NJ_VERSION || '')}</div></aside>
+    <div class="sb-foot">${photoOf(S.state.me.id) ? `<img class="avatar" src="${photoOf(S.state.me.id)}" alt="" style="display:block;margin-bottom:6px">` : ''}${esc(S.state.me.full_name || S.state.me.email)}<br>${S.isOwner() ? 'Owner' : 'Staff'} · v${esc(window.__NJ_VERSION || '')}</div></aside>
   <header class="topbar">
     <button class="icon-btn hidden" id="backbtn" aria-label="Back">${icon('arrow-left')}</button>
     <div class="brand"><span class="logo" id="logo">NJ</span><h1 id="ttl"></h1></div>

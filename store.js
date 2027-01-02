@@ -136,7 +136,7 @@ export async function refreshMe() {
     if (e2) throw e2;
     perms = sp || {};
   }
-  state.me = { id: uid, email: session.user.email, full_name: p.full_name, phone: p.phone, role: p.role, is_active: p.is_active, perms };
+  state.me = { id: uid, email: session.user.email, full_name: p.full_name, phone: p.phone, role: p.role, is_active: p.is_active, avatar: p.avatar || null, perms };
   await idb.setMeta('me', state.me);
   await purgeUnauthorized();
   emit('change');

@@ -3,6 +3,7 @@ import * as S from './store.js';
 import * as D from './domain.js';
 import { esc, fdatetime, by, titleCase } from './util.js';
 import { icon, actions, openModal, openForm, confirmDialog, toast, badge, emptyState, refreshIcons } from './ui.js';
+import { person, photoEditor } from './photo.js';
 
 const sb = () => S.getClient();
 function render() {
@@ -11,7 +12,7 @@ function render() {
   const pending = people.filter(p => !p.is_active && p.role !== 'owner').length;
   return `${pending ? `<div class="alert" style="margin-bottom:12px"><b>${pending} account${pending > 1 ? 's' : ''} waiting for approval.</b> Tap a name to activate and set permissions.</div>` : ''}
     <button class="btn primary block" data-act="createStaff">${icon('user-plus')}Create staff account</button>
-    <div class="section-head"><h3>Team</h3></div><div class="card"><div class="list">${people.map(p => `<div class="item" data-act="manageStaff" data-id="${p.id}"><span class="avatar txt">${esc((p.full_name || p.email || '?')[0].toUpperCase())}</span><div class="grow"><div class="t">${esc(p.full_name || '(no name)')}</div><div class="s">${esc(p.email || '')}</div></div>${p.role === 'owner' ? badge('Owner', 'gold') : p.is_active ? badge('Active', 'green') : badge('Pending', 'amber')}</div>`).join('') || emptyState('users', 'No staff yet')}</div></div>
+    <div class="section-head"><h3>Team</h3></div><div class="card"><div class="list">${people.map(p => `<div class="item" data-act="manageStaff" data-id="${p.id}">${person(p)}<div class="grow"><div class="t">${esc(p.full_name || '(no name)')}</div><div class="s">${esc(p.email || '')}</div></div>${p.role === 'owner' ? badge('Owner', 'gold') : p.is_active ? badge('Active', 'green') : badge('Pending', 'amber')}</div>`).join('') || emptyState('users', 'No staff yet')}</div></div>
     <div class="section-head"><h3>Recent staff activity</h3></div><div class="card"><div class="list">${logs.length ? logs.map(l => `<div class="item" style="cursor:default"><div class="grow"><div class="t" style="font-weight:500">${esc(l.user_name || 'System')} <span class="muted">${esc(l.action)}d</span> ${esc(titleCase(l.table_name.replace(/s$/, '')))}</div><div class="s">${esc(l.summary || '')} · ${fdatetime(l.created_at)}</div></div></div>`).join('') : emptyState('activity', 'No activity yet')}</div></div>`;
 }
 
@@ -66,6 +67,7 @@ actions.manageStaff = el => {
   const isSelf = p.id === S.state.me.id;
   const m = openModal(`<div class="sheet-head"><h3>${esc(p.full_name || p.email)}</h3><button class="icon-btn" data-close>${icon('x')}</button></div>
     <div class="sheet-body"><p class="muted small">${esc(p.email || '')} ${p.role === 'owner' ? '· Owner (full access)' : ''}</p>
+    ${photoEditor(p)}
     ${p.role === 'owner' ? '<div class="alert">The owner always has full access.</div>' : `<label class="chk" style="margin:10px 0"><input type="checkbox" id="stActive" ${p.is_active ? 'checked' : ''}><span><b>Account active</b> — untick to revoke all access immediately</span></label>
     <div class="field" style="margin-top:10px"><label>Full name</label><input id="stName" value="${esc(p.full_name || '')}" maxlength="80"></div>
     <div id="permbox">${permFields(perms)}</div>

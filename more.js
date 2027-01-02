@@ -7,12 +7,14 @@ import { CONFIG } from './config.js';
 import { esc, fdate, fdatetime, money, by, uuid, titleCase, phoneNorm } from './util.js';
 import { icon, actions, inputs, openForm, confirmDialog, alertDialog, toast, emptyState, badge, canInstall, isStandalone, promptInstall, go, refreshIcons } from './ui.js';
 import { newBookings } from './bookings.js';
+import { person, photoEditor, photoOf } from './photo.js';
 import { newOnline } from './online.js';
 import { customerRow, orderRow, paymentRow, apptCard } from './parts.js';
 
 // ---------------------------------------------------------------- More
 function renderMore() {
   const items = [
+    ['payroll', 'hand-coins', 'Staff payroll & earnings', 'Approve work, pay staff, reports', S.isOwner()], ['mypay', 'hand-coins', 'My work & earnings', 'Submit work and see your pay', !S.isOwner()],
     ['online', 'globe', 'Online requests', newOnline() ? `${newOnline()} waiting for you` : 'Customer approvals and online orders', S.can('view_orders')],
     ['payments', 'wallet', 'Payments', 'Receipts, deposits and balances', S.canFinance()], ['reports', 'bar-chart-3', 'Reports', 'Business performance and exports', S.can('view_reports')],
     ['staff', 'user-cog', 'Staff management', 'Accounts, permissions and activity', S.isOwner()], ['bookings', 'inbox', 'Website bookings', newBookings() ? `${newBookings()} new request${newBookings() > 1 ? 's' : ''}` : 'Requests from your website', S.can('manage_appointments')], ['applications', 'graduation-cap', 'Training applications', 'People who want to learn tailoring', S.can('manage_appointments')], ['webteam', 'users', 'Website staff', 'Who shows on your Our Team page', S.isOwner()], ['trainees', 'book-open-check', 'Trainee register', 'Attendance, fees and receipts', S.can('manage_appointments')], ['prices', 'tag', 'Prices and location', 'Price guide, hours and map on your website', S.isOwner()], ['reviews', 'star', 'Customer reviews', 'Approve what shows on your website', S.isOwner()], ['notifications', 'bell', 'Notifications', `${N.unreadCount()} unread`, true],
@@ -20,14 +22,14 @@ function renderMore() {
     ['sync', 'refresh-cw', 'Sync & conflicts', S.state.pending + S.state.conflicts ? `${S.state.pending + S.state.conflicts} item(s) need attention` : 'Everything is up to date', true],
   ].filter(x => x[4]);
   const b = S.business();
-  return `<div class="card"><div class="row"><span class="logo" style="border-color:var(--gold);color:var(--gold-d);background:var(--black)">NJ</span><div><b>${esc(S.state.me.full_name || S.state.me.email)}</b><div class="muted small">${S.isOwner() ? 'Owner' : 'Staff'} · ${esc(b.name)}</div></div></div></div>
+  return `<div class="card"><div class="row">${person(S.state.me, true)}<div><b>${esc(S.state.me.full_name || S.state.me.email)}</b><div class="muted small">${S.isOwner() ? 'Owner' : 'Staff'} · ${esc(b.name)}</div></div></div></div>
     <div class="card" style="margin-top:12px"><div class="list">${items.map(([r, ic, t, s]) => `<a class="item" href="#/${r}">${icon(ic)}<div class="grow"><div class="t">${t}</div><div class="s">${esc(s)}</div></div>${icon('chevron-right')}</a>`).join('')}${CONFIG.WEBSITE_URL ? `<a class="item" href="${esc(CONFIG.WEBSITE_URL)}" target="_blank" rel="noopener">${icon('globe')}<div class="grow"><div class="t">Open website</div><div class="s">Your public customer website</div></div>${icon('external-link')}</a>${S.can('upload_media') ? `<a class="item" href="${esc(CONFIG.WEBSITE_URL.replace(/\/?$/, '/'))}admin.html" target="_blank" rel="noopener">${icon('image-plus')}<div class="grow"><div class="t">Website admin</div><div class="s">Styles, new posts, pop-ups and photos</div></div>${icon('external-link')}</a>` : ''}` : ''}</div></div>
     <p class="muted small" style="text-align:center;margin-top:16px">${esc(b.tagline)}<br>v${CONFIG.APP_VERSION}</p>`;
 }
 
 // ---------------------------------------------------------------- Notifications
 function renderNotifs() {
-  const list = N.allNotifications(); const icons = { customer: 'user-plus', order: 'scissors', status: 'refresh-cw', payment: 'banknote', fitting: 'shirt', delivery: 'package-check', overdue: 'alert-triangle', appointment: 'calendar-clock', announcement: 'megaphone' };
+  const list = N.allNotifications(); const icons = { customer: 'user-plus', order: 'scissors', status: 'refresh-cw', payment: 'banknote', fitting: 'shirt', delivery: 'package-check', overdue: 'alert-triangle', appointment: 'calendar-clock', announcement: 'megaphone', payroll: 'hand-coins' };
   return `<div class="btn-row" style="margin-bottom:10px">${list.some(n => !N.isRead(n.id)) ? `<button class="btn sm" data-act="readAll">${icon('check-check')}Mark all read</button>` : ''}${S.isOwner() ? `<button class="btn sm primary" data-act="announce">${icon('megaphone')}Post announcement</button>` : ''}</div>
     <div class="card"><div class="list">${list.length ? list.slice(0, 120).map(n => `<a class="item" href="${esc(n.link || '#/notifications')}" data-act="readOne" data-id="${esc(n.id)}" style="${N.isRead(n.id) ? 'opacity:.6' : ''}">${icon(icons[n.type] || 'bell')}<div class="grow"><div class="t">${esc(n.title)}</div><div class="s">${esc(n.body || '')}${n.server ? ' · ' + fdatetime(n.when) : ''}</div></div>${N.isRead(n.id) ? '' : badge('New', 'gold')}</a>`).join('') : emptyState('bell', 'You are all caught up')}</div></div>`;
 }
@@ -40,7 +42,7 @@ function renderSettings() {
   const b = S.business(); const canBiz = S.can('manage_settings');
   const alerts = ('Notification' in window) ? Notification.permission : 'unsupported';
   return `${canBiz ? `<div class="card"><h3>Business details</h3><dl class="kv"><dt>Name</dt><dd>${esc(b.name)}</dd><dt>Address</dt><dd>${esc(b.address || '—')}</dd><dt>Phone</dt><dd>${esc(b.phone || '—')}</dd><dt>Currency</dt><dd>${esc(b.currency)}</dd><dt>Measure unit</dt><dd>${b.default_unit === 'cm' ? 'Centimetres' : 'Inches'}</dd></dl><button class="btn sm" style="margin-top:10px" data-act="editBusiness">${icon('pencil')}Edit</button></div>` : ''}
-    <div class="card" style="margin-top:12px"><h3>My account</h3><dl class="kv"><dt>Name</dt><dd>${esc(S.state.me.full_name)}</dd><dt>Email</dt><dd>${esc(S.state.me.email)}</dd><dt>Role</dt><dd>${S.isOwner() ? 'Owner' : 'Staff'}</dd></dl>
+    <div class="card" style="margin-top:12px"><h3>My account</h3>${photoEditor({ id: S.state.me.id, full_name: S.state.me.full_name, email: S.state.me.email, avatar: photoOf(S.state.me.id) })}<dl class="kv"><dt>Name</dt><dd>${esc(S.state.me.full_name)}</dd><dt>Email</dt><dd>${esc(S.state.me.email)}</dd><dt>Role</dt><dd>${S.isOwner() ? 'Owner' : 'Staff'}</dd></dl>
       <div class="btn-row" style="margin-top:10px"><button class="btn sm" data-act="editMe">${icon('pencil')}Edit name</button><button class="btn sm" data-act="changePw">${icon('key-round')}Change password</button><button class="btn sm ghost" data-act="logout">${icon('log-out')}Log out</button></div></div>
     <div class="card" style="margin-top:12px"><h3>This phone</h3>
       ${isStandalone() ? '<p class="small">✓ Installed as an app.</p>' : `<button class="btn sm primary" data-act="install">${icon('smartphone')}Install app</button><p class="small muted">Or in Chrome: ⋮ menu → Add to Home screen.</p>`}

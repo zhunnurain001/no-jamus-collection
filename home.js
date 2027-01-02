@@ -20,6 +20,9 @@ function render() {
   const dueSoon = open.filter(o => o.expected_delivery && o.expected_delivery <= addDays(today, 7)).sort(by(o => o.expected_delivery));
   let h = '';
   if (!isStandalone() && canInstall()) h += `<div class="install-banner">${icon('smartphone')}<div class="grow small">Install this app on your phone for faster access and offline use.</div><button class="btn sm primary" data-act="install">Install</button></div>`;
+  h += S.isOwner()
+    ? `<a class="card payentry" href="#/payroll">${icon('hand-coins')}<div class="grow"><b>Staff payroll & earnings</b><div class="small muted">Approve work and pay staff</div></div>${icon('chevron-right')}</a>`
+    : `<div class="card" style="margin-bottom:12px"><a class="payentry plain" href="#/mypay">${icon('hand-coins')}<div class="grow"><b>My work & earnings</b><div class="small muted">Your submissions, pay and receipts</div></div>${icon('chevron-right')}</a><button class="btn primary block" data-act="mpSubmit" style="margin-top:10px">${icon('send')}Submit completed work</button></div>`;
   const conf = S.state.conflicts;
   if (conf) h += `<a href="#/sync" class="alert red" style="display:block;margin-bottom:12px"><b>${conf} change${conf > 1 ? 's' : ''} need${conf > 1 ? '' : 's'} attention.</b> Tap to review sync conflicts.</a>`;
   // Deliveries due this week (and overdue ones) come first.
