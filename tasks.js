@@ -29,7 +29,8 @@ function one(id) {
     <dl class="kv"><dt>Reference</dt><dd>${t.ref}</dd>${S.isOwner() ? `<dt>Staff</dt><dd>${esc(P.nameOf(t.staff_id))}</dd>` : ''}<dt>Pay</dt><dd><b>${money(t.amount)}</b></dd>${t.order_ref ? `<dt>Order</dt><dd>${esc(t.order_ref)}</dd>` : ''}${t.due_date ? `<dt>Due</dt><dd>${fdate(t.due_date)}</dd>` : ''}<dt>Seen</dt><dd>${t.seen_at ? fdate(t.seen_at) : 'Not yet'}</dd>${t.done_at ? `<dt>Finished</dt><dd>${fdate(t.done_at)}</dd>` : ''}</dl>
     ${(t.media || []).map(m => `<div data-media="${esc(m.path)}" data-type="${esc(m.type)}" style="margin-top:10px" class="muted small">Loading file…</div>`).join('')}
     ${!S.isOwner() && isOpen(t) ? `<button class="btn primary block" style="margin-top:12px" data-act="tkDone" data-id="${t.id}">${icon('check')}I have finished this</button>` : ''}
-    ${S.isOwner() && isOpen(t) ? `<button class="btn danger block" style="margin-top:12px" data-act="tkCancel" data-id="${t.id}">Cancel task</button>` : ''}</div>`;
+    ${S.isOwner() && isOpen(t) ? `<button class="btn danger block" style="margin-top:12px" data-act="tkCancel" data-id="${t.id}">Cancel task</button>` : ''}
+    ${S.isOwner() && t.status === 'done' ? D.earns.filter(e => e.request_id === t.id).map(e => `<div style="margin-top:12px">${P.cancelBtn(e)}</div>`).join('') : ''}</div>`;
 }
 
 const render = ctx => P.view(() => D.tasksMissing

@@ -112,6 +112,7 @@ function assess(id) {
       <div class="field" style="margin-top:10px"><label for="pNote">Reason or note (needed to reject or return)</label><textarea id="pNote" rows="2" maxlength="500" data-input="payTyped" data-k="note" data-id="${id}">${esc(t.note || '')}</textarea></div>
       <button class="btn primary block" style="margin-top:12px" data-act="payReview" data-k="approve" data-id="${id}">${icon('check')}Approve</button>
       <div class="btn-row" style="margin-top:8px"><button class="btn grow" data-act="payReview" data-k="correction" data-id="${id}">Request correction</button><button class="btn danger grow" data-act="payReview" data-k="reject" data-id="${id}">Reject</button></div></div>` : ''}
+    ${D.earns.filter(e => e.submission_id === s.id).map(e => `<div style="margin-top:12px">${P.cancelBtn(e)}</div>`).join('')}
     ${head('Approval history')}<div class="card">${P.historyList(D.history.filter(h => h.submission_id === s.id))}</div>`;
 }
 inputs.payTyped = el => { (typed[el.dataset.id] || (typed[el.dataset.id] = {}))[el.dataset.k] = el.value; };
@@ -171,13 +172,13 @@ function receipt(id) {
     <dl class="kv" style="margin-top:10px"><dt>Paid to</dt><dd>${esc(P.nameOf(p.staff_id))}</dd><dt>Reference</dt><dd>${p.ref}</dd><dt>Date</dt><dd>${fdate(p.paid_on)}</dd><dt>Method</dt><dd>${P.methodName(p.method)}</dd><dt>Transaction ref</dt><dd>${esc(p.txn_ref || '—')}</dd><dt>Balance after</dt><dd>${money(p.balance_after)}</dd>${p.notes ? `<dt>Notes</dt><dd>${esc(p.notes)}</dd>` : ''}${p.reversed_reason ? `<dt>Reversed because</dt><dd>${esc(p.reversed_reason)}</dd>` : ''}</dl>
     ${parts.length ? `<div style="margin-top:10px">${parts.map(([e, a]) => P.moneyRow(esc(e?.category_name || 'Work'), money(a))).join('')}</div>` : ''}
     <button class="btn primary block" style="margin-top:12px" data-act="mpReceipt" data-id="${p.id}">${icon('download')}Download receipt</button>
-    ${p.status === 'paid' ? `<button class="btn sm ghost" style="margin-top:8px" data-act="payReverse" data-id="${p.id}">Entered by mistake? Reverse it</button>` : ''}</div>`;
+    ${p.status === 'paid' ? `<button class="btn danger block" style="margin-top:8px" data-act="payReverse" data-id="${p.id}">Cancel this payment</button>` : ''}</div>`;
 }
 actions.payReverse = el => openForm({
-  title: 'Reverse this payment', submitText: 'Reverse payment', danger: true,
+  title: 'Cancel this payment', submitText: 'Cancel payment', danger: true,
   top: '<p class="small muted">Use this only if the record is wrong. It stays in history, and the amount goes back to outstanding.</p>',
   fields: [{ name: 'why', label: 'Reason', type: 'textarea', required: true }],
-  onSubmit: async v => { await P.rpc('pay_reverse_payment', { p_payment: el.dataset.id, p_reason: v.why }); toast('Payment reversed', 'ok'); await P.refresh(); },
+  onSubmit: async v => { await P.rpc('pay_reverse_payment', { p_payment: el.dataset.id, p_reason: v.why }); toast('Payment cancelled', 'ok'); await P.refresh(); },
 });
 
 // ---------------------------------------------------------------- staff profiles
@@ -189,13 +190,13 @@ function profile(id) {
   if (!p) return `${nav('staff')}<div class="card">${emptyState('user-x', 'Staff member not found')}</div>`;
   const t = P.totals(id); const prof = P.profileOf(id);
   const subs = D.subs.filter(s => s.staff_id === id); const pays = D.pays.filter(x => x.staff_id === id);
-  const adj = D.earns.filter(e => e.staff_id === id && e.kind !== 'work');
+  const earns = D.earns.filter(e => e.staff_id === id).sort(by(e => e.created_at, -1));
   return `<div class="card"><div class="row">${person(p, true)}<div class="grow"><b>${esc(p.full_name || p.email)}</b><div class="small muted">${prof.staff_code}${p.is_active ? '' : ' · account not active'}</div></div>${P.pill(t.status)}</div>
     <dl class="kv" style="margin-top:10px"><dt>Phone</dt><dd>${esc(p.phone || '—')}</dd><dt>Responsibility</dt><dd>${esc(prof.role_title || '—')}</dd><dt>Paid</dt><dd>${P.FREQ[prof.frequency]} (${esc(P.paydayText(prof.frequency).replace(/^(Every|The)/, m => m.toLowerCase()))})</dd>${prof.requested_frequency ? `<dt>Asks for</dt><dd><b>${P.FREQ[prof.requested_frequency]}</b></dd>` : ''}<dt>Next payment</dt><dd>${t.dueNow > 0 ? 'Due now' : fdate(t.next)}</dd><dt>Approved jobs</dt><dd>${t.jobs}</dd></dl>
     ${P.moneyRow('Total approved', money(t.approved))}${P.moneyRow('Total paid', money(t.paid))}${P.moneyRow('Outstanding', money(t.outstanding), 'total')}
     <div class="btn-row" style="margin-top:10px">${t.outstanding > 0 ? `<button class="btn sm gold" data-act="payNow" data-id="${id}">${icon('banknote')}Pay</button>` : ''}<button class="btn sm" data-act="payProfile" data-id="${id}">${icon('pencil')}Payment settings</button><a class="btn sm" href="#/payroll/rates/${id}">${icon('tag')}Rates</a><button class="btn sm" data-act="payAdjust" data-id="${id}" data-k="bonus">${icon('plus')}Bonus</button><button class="btn sm" data-act="payAdjust" data-id="${id}" data-k="deduction">${icon('minus')}Deduction</button><button class="btn sm" data-act="payStatement" data-id="${id}">${icon('printer')}Statement</button></div></div>
     ${head('Work history')}${listCard(subs.map(subRow), 'scissors', 'No work submitted yet')}
-    ${adj.length ? head('Bonuses and deductions') + `<div class="card">${adj.map(e => P.moneyRow(`${esc(e.description)} <small class="muted">${fdate(e.earned_on)}</small>`, money(e.amount))).join('')}</div>` : ''}
+    ${earns.length ? head('Earnings, bonuses and deductions') + `<div class="card">${earns.map(e => `${P.moneyRow(`${esc(e.description)} <small class="muted">${fdate(e.earned_on)} · ${P.earnState(e)[0]}</small>`, money(e.amount))}<div style="text-align:right;margin-bottom:8px">${P.cancelBtn(e)}</div>`).join('')}</div>` : ''}
     ${head('Payment history')}${listCard(pays.map(x => `<a class="item" href="#/payroll/receipt/${x.id}"><div class="grow"><div class="t">${money(x.amount)}</div><div class="s">${fdate(x.paid_on)} · ${P.methodName(x.method)} · ${x.ref}</div></div>${P.pill(x.status === 'paid' ? ['Paid', 'green'] : ['Reversed', 'red'])}</a>`), 'banknote', 'No payments yet')}
     ${head('Record of actions')}<div class="card">${P.historyList(D.history.filter(h => h.staff_id === id).slice(0, 30))}</div>`;
 }

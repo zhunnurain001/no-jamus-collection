@@ -1,7 +1,7 @@
 // Payroll data, calculations, receipts and exports. Online only: the database is the single source of truth.
 import * as S from './store.js';
 import { esc, money, fdate, fdatetime, todayStr, addDays, parseD, sum, by, toCSV, downloadText, downloadBlob, DAYS } from './util.js';
-import { actions, icon, toast, badge } from './ui.js';
+import { actions, icon, toast, badge, openForm } from './ui.js';
 import { loadJsPdf } from './payments.js';
 
 export const db = () => S.getClient();
@@ -120,6 +120,13 @@ export async function showPhoto(el, path) {
   if (error || !data) { el.textContent = 'Photo could not load.'; return; }
   el.innerHTML = `<a href="${esc(data.signedUrl)}" target="_blank" rel="noopener"><img src="${esc(data.signedUrl)}" alt="Photo of the completed work" class="work-photo"></a>`;
 }
+export const cancelBtn = e => `<button class="btn sm danger" data-act="payCancelEarn" data-id="${e.id}">${e.kind === 'work' ? 'Cancel this work' : 'Cancel'}</button>`;
+actions.payCancelEarn = el => openForm({
+  title: 'Cancel this', submitText: 'Yes, cancel it', danger: true,
+  top: '<p class="small muted">The money is removed from the staff member\'s earnings and they are told why. If it is already paid, cancel that payment first.</p>',
+  fields: [{ name: 'why', label: 'Reason (the staff member sees this)', type: 'textarea', required: true }],
+  onSubmit: async v => { await rpc('pay_cancel_earning', { p_earning: el.dataset.id, p_reason: v.why }); toast('Cancelled', 'ok'); await refresh(); },
+});
 export const historyList = rows => rows.length ? `<div class="tl">${rows.map(h => `<div><b style="text-transform:capitalize">${esc(h.action)}</b><div class="small">${esc(h.detail || '')}</div><div class="small muted">${esc(h.actor_name || '')}, ${fdatetime(h.at)}</div></div>`).join('')}</div>` : '<p class="muted small">Nothing yet.</p>';
 
 // ---------------------------------------------------------------- documents

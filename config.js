@@ -10,6 +10,6 @@ export const CONFIG = {
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVwZGZwbmF1bnlzeHBjZGh2bmZ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NzMyMTYsImV4cCI6MjExMzU0OTIxNn0.qYVU_2AxgDwyaC8PWFFmQD6V2mTw_JZ5Ms4W1XfoXUU',
   MEDIA_BUCKET: 'nojamus-media',
   WEBSITE_URL: 'https://no-jamus-collection-website.pages.dev/',   // your public website address, e.g. 'https://yourname.github.io/nojamus-website/' (adds links in the More menu)
-  APP_VERSION: '1.7.0',
+  APP_VERSION: '1.8.0',
   SCHEMA_VERSION: 1,
 };
